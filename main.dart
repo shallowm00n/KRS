@@ -4,21 +4,43 @@ import 'home_screen.dart';
 import 'downloads_screen.dart';
 import 'history_screen.dart';
 import 'settings_screen.dart';
-
-void main() {
-  runApp(const VidLinkApp());
-}
-
-// APP COLORS
+import 'splash_screen.dart';
+import 'app_state.dart';
 
 class AppColors {
-  static const Color primary = Color(0xFF8B6CFF);
-  static const Color background = Color(0xFF101018);
-  static const Color surface = Color(0xFF1C1B28);
-  static const Color success = Colors.greenAccent;
+  static const Color primary = Color(0xFFE62429);
+  static const Color accent = Color(0xFFFF4545);
+  static const Color background = Color(0xFF101010);
+  static const Color surface = Color(0xFF1B1B1B);
+  static const Color surfaceLight = Color(0xFF252525);
+  static const Color success = Color(0xFF4CAF50);
+  static const Color secondaryText = Color(0xFFA0A0A0);
 }
 
-// MAIN APPLICATION
+void main() {
+  runApp(
+    AppStateScope(
+      notifier: AppState(),
+      child: const VidLinkApp(),
+    ),
+  );
+}
+
+class AppStateScope extends InheritedNotifier<AppState> {
+  const AppStateScope({
+    super.key,
+    required AppState notifier,
+    required super.child,
+  }) : super(notifier: notifier);
+
+  static AppState of(BuildContext context) {
+    final scope =
+        context.dependOnInheritedWidgetOfExactType<AppStateScope>();
+    assert(scope != null, 'AppStateScope not found');
+    return scope!.notifier!;
+  }
+}
+// app
 
 class VidLinkApp extends StatelessWidget {
   const VidLinkApp({super.key});
@@ -29,20 +51,92 @@ class VidLinkApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'VidLink',
       theme: ThemeData(
+        useMaterial3: true,
         brightness: Brightness.dark,
         scaffoldBackgroundColor: AppColors.background,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          brightness: Brightness.dark,
+        colorScheme: const ColorScheme.dark(
+          primary: AppColors.primary,
+          secondary: AppColors.accent,
+          surface: AppColors.surface,
+          error: Colors.redAccent,
         ),
-        useMaterial3: true,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppColors.background,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: false,
+        ),
+        cardTheme: CardThemeData(
+          color: AppColors.surface,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Colors.white10),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: AppColors.surfaceLight,
+          hintStyle: const TextStyle(
+            color: AppColors.secondaryText,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Colors.white10),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(
+              color: AppColors.primary,
+              width: 1.4,
+            ),
+          ),
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          height: 72,
+          backgroundColor: AppColors.surface,
+          indicatorColor: AppColors.primary.withValues(alpha: 0.16),
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (states) => TextStyle(
+              fontSize: 11,
+              fontWeight: states.contains(WidgetState.selected)
+                  ? FontWeight.w700
+                  : FontWeight.w500,
+              color: states.contains(WidgetState.selected)
+                  ? AppColors.accent
+                  : AppColors.secondaryText,
+            ),
+          ),
+          iconTheme: WidgetStateProperty.resolveWith(
+            (states) => IconThemeData(
+              size: 23,
+              color: states.contains(WidgetState.selected)
+                  ? AppColors.accent
+                  : AppColors.secondaryText,
+            ),
+          ),
+        ),
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: AppColors.surfaceLight,
+          contentTextStyle: const TextStyle(color: Colors.white),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
       ),
-      home: const MainScreen(),
+      home: SplashScreen(
+        nextScreen: const MainScreen(),
+      ),
     );
   }
 }
 
-// MAIN NAVIGATION
+//nav
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -68,43 +162,65 @@ class _MainScreenState extends State<MainScreen> {
         index: selectedIndex,
         children: pages,
       ),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: AppColors.surface,
-        indicatorColor:
-            AppColors.primary.withValues(alpha: 0.22),
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            selectedIndex = index;
-          });
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
+
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.07),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.3),
+                blurRadius: 18,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.download_outlined),
-            selectedIcon: Icon(Icons.download),
-            label: 'Downloads',
+          child: NavigationBar(
+            height: 70,
+            elevation: 0,
+            backgroundColor: Colors.transparent,
+            indicatorColor: AppColors.primary.withValues(alpha: 0.16),
+            selectedIndex: selectedIndex,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            onDestinationSelected: (index) {
+              setState(() {
+                selectedIndex = index;
+              });
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Home',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.download_outlined),
+                selectedIcon: Icon(Icons.download_rounded),
+                label: 'Downloads',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.history_outlined),
+                selectedIcon: Icon(Icons.history_rounded),
+                label: 'History',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings_rounded),
+                label: 'Settings',
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.history),
-            label: 'History',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
-          ),
-        ],
+        ),
       ),
     );
   }
 }
-
-// REUSABLE FEATURE CARD
 
 class FeatureCard extends StatelessWidget {
   final IconData icon;
@@ -126,16 +242,21 @@ class FeatureCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: Colors.white10),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.15),
+              color: AppColors.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: AppColors.primary, size: 25),
+            child: Icon(
+              icon,
+              color: AppColors.accent,
+              size: 25,
+            ),
           ),
           const SizedBox(width: 15),
           Expanded(
@@ -152,8 +273,8 @@ class FeatureCard extends StatelessWidget {
                 const SizedBox(height: 5),
                 Text(
                   subtitle,
-                  style: TextStyle(
-                    color: Colors.grey.shade400,
+                  style: const TextStyle(
+                    color: AppColors.secondaryText,
                     fontSize: 12,
                   ),
                 ),
@@ -166,7 +287,7 @@ class FeatureCard extends StatelessWidget {
   }
 }
 
-// REUSABLE EMPTY PAGE
+// mt
 
 class EmptyPage extends StatelessWidget {
   final IconData icon;
@@ -189,7 +310,11 @@ class EmptyPage extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 75, color: AppColors.primary),
+              Icon(
+                icon,
+                size: 75,
+                color: AppColors.primary,
+              ),
               const SizedBox(height: 22),
               Text(
                 title,
@@ -203,7 +328,7 @@ class EmptyPage extends StatelessWidget {
                 subtitle,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: Colors.grey,
+                  color: AppColors.secondaryText,
                   fontSize: 14,
                 ),
               ),

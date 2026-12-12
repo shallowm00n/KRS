@@ -10,7 +10,7 @@ class SpiderLoader extends StatefulWidget {
   const SpiderLoader({
     super.key,
     this.size = 110,
-    this.color = const Color(0xFF9B70FF),
+    this.color = const Color(0xFFE62429),
     this.child,
   });
 
@@ -47,20 +47,52 @@ class _SpiderLoaderState extends State<SpiderLoader>
       child: Stack(
         alignment: Alignment.center,
         children: [
+          // OUTER GLOW
+          Container(
+            width: radius * 2.15,
+            height: radius * 2.15,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: widget.color.withValues(alpha: 0.12),
+                  blurRadius: 28,
+                  spreadRadius: 5,
+                ),
+              ],
+            ),
+          ),
+
+          // ORBIT RING
           Container(
             width: radius * 2,
             height: radius * 2,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: widget.color.withValues(alpha: 0.35),
-                width: 2,
+                color: widget.color.withValues(alpha: 0.3),
+                width: 1.5,
               ),
             ),
           ),
 
+          // INNER RING
+          Container(
+            width: radius * 1.75,
+            height: radius * 1.75,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: widget.color.withValues(alpha: 0.07),
+                width: 1,
+              ),
+            ),
+          ),
+
+          // CENTER CONTENT
           if (widget.child != null) widget.child!,
 
+          // ORBITING SPIDER
           AnimatedBuilder(
             animation: _controller,
             builder: (context, child) {
@@ -78,7 +110,7 @@ class _SpiderLoaderState extends State<SpiderLoader>
               );
             },
             child: CustomPaint(
-              size: const Size(26, 26),
+              size: const Size(32, 32),
               painter: _SpiderPainter(widget.color),
             ),
           ),
@@ -95,43 +127,91 @@ class _SpiderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
+    final center = Offset(
+      size.width / 2,
+      size.height / 2,
+    );
+
+    // LEG PAINT
+    final legPaint = Paint()
       ..color = color
-      ..strokeWidth = 2
+      ..strokeWidth = 2.1
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
-    final center = Offset(size.width / 2, size.height / 2);
-
-    // Eight spider legs
+    // EIGHT DETAILED SPIDER LEGS
     for (int side in [-1, 1]) {
       for (int i = 0; i < 4; i++) {
-        final y = center.dy - 7 + i * 5;
+        final y = center.dy - 8 + i * 5.3;
 
         final path = Path()
-          ..moveTo(center.dx + side * 3, y)
-          ..lineTo(center.dx + side * 8, y - 4 + i * 2)
-          ..lineTo(center.dx + side * 12, y - 2 + i * 3);
+          ..moveTo(
+            center.dx + side * 4,
+            y,
+          )
+          ..lineTo(
+            center.dx + side * 9,
+            y - 5 + i * 2,
+          )
+          ..lineTo(
+            center.dx + side * 14,
+            y - 3 + i * 2.5,
+          );
 
-        canvas.drawPath(path, paint);
+        canvas.drawPath(path, legPaint);
       }
     }
 
-    // Spider body
-    final fill = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
+    // BODY GLOW
+    final glowPaint = Paint()
+      ..color = color.withValues(alpha: 0.25)
+      ..maskFilter = const MaskFilter.blur(
+        BlurStyle.normal,
+        5,
+      );
 
     canvas.drawCircle(
       Offset(center.dx, center.dy + 4),
-      5,
-      fill,
+      7,
+      glowPaint,
+    );
+
+    // SPIDER BODY
+    final bodyPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(center.dx, center.dy + 4),
+        width: 10,
+        height: 13,
+      ),
+      bodyPaint,
+    );
+
+    // SPIDER HEAD
+    canvas.drawCircle(
+      Offset(center.dx, center.dy - 5),
+      4,
+      bodyPaint,
+    );
+
+    // EYES
+    final eyePaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+
+    canvas.drawCircle(
+      Offset(center.dx - 1.5, center.dy - 5.5),
+      0.9,
+      eyePaint,
     );
 
     canvas.drawCircle(
-      Offset(center.dx, center.dy - 4),
-      3.5,
-      fill,
+      Offset(center.dx + 1.5, center.dy - 5.5),
+      0.9,
+      eyePaint,
     );
   }
 
